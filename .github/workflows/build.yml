@@ -1,0 +1,63 @@
+name: Build for iOS Simulator
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - name: Get code
+        uses: actions/checkout@v4
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        run: xcodegen generate
+
+      - name: Build app for simulator
+        env:
+          LASTFM_API_KEY: ${{ secrets.LASTFM_API_KEY }}
+        run: |
+          xcodebuild build \
+            -project AlbumFinder.xcodeproj \
+            -scheme AlbumFinder \
+            -configuration Debug \
+            -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build \
+            ONLY_ACTIVE_ARCH=NO \
+            CODE_SIGNING_ALLOWED=NO \
+            LASTFM_API_KEY="$LASTFM_API_KEY"
+
+      - name: Zip app
+        run: |
+          ditto -c -k --sequesterRsrc --keepParent \
+            build/Build/Products/Debug-iphonesimulator/AlbumFinder.app \
+            AlbumFinder.zip
+
+      - name: Upload build
+        uses: actions/upload-artifact@v4
+        with:
+          name: AlbumFinder-simulator
+          path: AlbumFinder.zip
+
+      - name: Run unit tests
+        continue-on-error: true
+        run: |
+          DEVICE_ID=$(xcrun simctl list devices available -j | python3 -c "
+          import json, sys
+          devices = json.load(sys.stdin)['devices']
+          ids = [d['udid'] for runtime, items in devices.items() if 'iOS' in runtime
+                 for d in items if d['name'].startswith('iPhone')]
+          print(ids[-1] if ids else '')
+          ")
+          xcodebuild test \
+            -project AlbumFinder.xcodeproj \
+            -scheme AlbumFinder \
+            -destination "id=$DEVICE_ID" \
+            -derivedDataPath build-tests \
+            CODE_SIGNING_ALLOWED=NO
