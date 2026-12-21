@@ -1,0 +1,56 @@
+# Опис Xcode-проєкту для XcodeGen.
+# Сам файл .xcodeproj генерується з цього опису (на Mac: `xcodegen generate`,
+# у хмарі це робить GitHub Actions автоматично).
+name: AlbumFinder
+
+options:
+  bundleIdPrefix: ua.edu.student
+  deploymentTarget:
+    iOS: "17.0"
+
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: "1"
+
+targets:
+  AlbumFinder:
+    type: application
+    platform: iOS
+    sources:
+      - AlbumFinder
+    info:
+      path: AlbumFinder/Info.plist
+      properties:
+        CFBundleDisplayName: "Альбоми"
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        # Ключ API підставляється під час збірки з налаштування LASTFM_API_KEY
+        LastFMAPIKey: "$(LASTFM_API_KEY)"
+        NSPhotoLibraryAddUsageDescription: "Застосунок зберігає обкладинки альбомів у вашу Фотогалерею."
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: ua.edu.student.AlbumFinder
+        TARGETED_DEVICE_FAMILY: "1"
+        LASTFM_API_KEY: ""
+    scheme:
+      testTargets:
+        - AlbumFinderTests
+
+  AlbumFinderTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - AlbumFinderTests
+    dependencies:
+      - target: AlbumFinder
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: ua.edu.student.AlbumFinderTests
